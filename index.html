@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full bg-zinc-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gestor Cacaueiro & Agro 5.7</title>
+    <!-- Tailwind CSS & FontAwesome -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .tab-ativa {
+            background-color: #10b981 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 14px 0 rgba(16, 185, 129, 0.3);
+        }
+        .card-premium {
+            background: linear-gradient(145deg, #18181b, #09090b);
+            border: 1px solid rgba(63, 63, 70, 0.4);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    </style>
+</head>
+<body class="h-full text-zinc-100 flex flex-col font-sans select-none antialiased">
+
+    <!-- TOPO DE IDENTIFICAÇÃO COM BANNER -->
+    <header id="topo-banner" class="relative bg-cover bg-center pt-8 pb-6 px-4 border-b border-zinc-800 transition-all duration-500 flex flex-col justify-end min-h-[140px]" style="background-image: linear-gradient(to right, rgba(11, 19, 21, 0.95), rgba(17, 28, 30, 0.6)), url('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?q=80&w=1000');">
+        <div class="max-w-7xl w-full mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4 z-10">
+            <div>
+                <h1 class="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                    <i class="fa-solid fa-seedling text-emerald-400 animate-pulse"></i> Gestor Cacaueiro <span class="text-emerald-400 font-medium text-xs bg-emerald-950/80 border border-emerald-800 px-2 py-0.5 rounded-full">v5.7</span>
+                </h1>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-zinc-300">
+                    <span id="topo-propriedade" class="font-medium"><i class="fa-solid fa-location-dot text-zinc-500 mr-1"></i> Carregando propriedade...</span>
+                    <span class="text-zinc-600">|</span>
+                    <span id="topo-proprietario" class="font-medium">Produtor: -</span>
+                </div>
+            </div>
+            
+            <!-- FERRAMENTAS DE CONFIGURAÇÃO RÁPIDA -->
+            <div class="flex flex-wrap gap-2 items-center bg-zinc-950/80 p-2 rounded-xl border border-zinc-800/80 backdrop-blur-sm self-start sm:self-auto">
+                <input type="text" id="prop-nome-input" onchange="atualizarIdentificacao()" placeholder="Nome da Fazenda" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white placeholder-zinc-500 w-32 focus:outline-none focus:border-emerald-500">
+                <input type="text" id="prop-dono-input" onchange="atualizarIdentificacao()" placeholder="Produtor" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white placeholder-zinc-500 w-28 focus:outline-none focus:border-emerald-500">
+                <input type="text" id="prop-banner-input" onchange="atualizarIdentificacao()" placeholder="URL da Imagem de Fundo" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white placeholder-zinc-500 w-24 hidden md:block focus:outline-none focus:border-emerald-500">
+                <div class="flex gap-1 border-l border-zinc-800 pl-2">
+                    <button onclick="exportarBackup()" title="Exportar Backup" class="bg-zinc-800 hover:bg-zinc-700 p-1.5 rounded text-zinc-300 text-xs transition"><i class="fa-solid fa-download"></i></button>
+                    <label class="bg-zinc-800 hover:bg-zinc-700 p-1.5 rounded text-zinc-300 text-xs transition cursor-pointer" title="Importar Backup">
+                        <i class="fa-solid fa-upload"></i>
+                        <input type="file" accept=".json" onchange="importarBackup(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MENU DE NAVEGAÇÃO PRINCIPAL (TABS) -->
+    <nav class="bg-zinc-900 border-b border-zinc-800 sticky top-0 z-40 overflow-x-auto">
+        <div class="max-w-7xl mx-auto flex px-2 whitespace-nowrap min-w-max">
+            <button id="btn-aba-dash" onclick="navegarParaAba('aba-dash')" class="py-3.5 px-5 font-bold text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition tab-ativa"><i class="fa-solid fa-chart-pie"></i> Painel Geral</button>
+            <button id="btn-aba-quadras" onclick="navegarParaAba('aba-quadras')" class="py-3.5 px-5 font-bold text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition"><i class="fa-solid fa-layer-group"></i> Lotes de Produção</button>
+            <button id="btn-aba-lunar" onclick="navegarParaAba('aba-lunar')" class="py-3.5 px-5 font-bold text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition"><i class="fa-solid fa-moon"></i> Calendário Lunar</button>
+            <button id="btn-aba-manejo" onclick="navegarParaAba('aba-manejo')" class="py-3.5 px-5 font-bold text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition"><i class="fa-solid fa-hand-holding-droplet"></i> Tratos Técnicos</button>
+            <button id="btn-aba-financeiro" onclick="navegarParaAba('aba-financeiro')" class="py-3.5 px-5 font-bold text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition"><i class="fa-solid fa-cash-register"></i> Caixa & Finanças</button>
+        </div>
+    </nav>
+
+    <!-- ÁREA DE CONTEÚDO DINÂMICO -->
+    <main id="conteudo-principal" class="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 transition-all duration-300 overflow-y-auto">
+
+        <!-- ================= ABA: PAINEL GERAL (DASHBOARD) ================= -->
+        <section id="aba-dash" class="space-y-6">
+            <!-- FILTRO DE DATA GLOBAL DO DASHBOARD -->
+            <div class="flex justify-between items-center bg-zinc-900 p-4 rounded-xl border border-zinc-800">
+                <h2 class="text-sm font-bold text-zinc-400 uppercase tracking-wider"><i class="fa-solid fa-sliders mr-1"></i> Competência de Análise</h2>
+                <input type="month" id="dash-filtro-mes" onchange="interfaceRebuildDash()" class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <!-- CARDS DE MÉTRICAS FINANCEIRAS -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="card-premium p-4 rounded-xl border-l-4 border-l-emerald-500 flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-950/50 flex items-center justify-center text-emerald-400"><i class="fa-solid fa-arrow-trend-up text-lg"></i></div>
+                    <div><p class="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Receitas no Mês</p><h3 id="dash-entradas" class="text-lg font-black text-white mt-1">R$ 0,00</h3></div>
+                </div>
+                <div class="card-premium p-4 rounded-xl border-l-4 border-l-red-500 flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-red-950/50 flex items-center justify-center text-red-400"><i class="fa-solid fa-arrow-trend-down text-lg"></i></div>
+                    <div><p class="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Despesas no Mês</p><h3 id="dash-saidas" class="text-lg font-black text-white mt-1">R$ 0,00</h3></div>
+                </div>
+                <div id="dash-card-saldo" class="card-premium p-4 rounded-xl border-l-4 border-l-zinc-700 flex items-center gap-4 transition-all">
+                    <div class="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center text-zinc-300"><i class="fa-solid fa-scale-balanced text-lg"></i></div>
+                    <div><p class="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Resultado Líquido</p><h3 id="dash-saldo" class="text-lg font-black text-white mt-1">R$ 0,00</h3></div>
+                </div>
+                <div class="card-premium p-4 rounded-xl border-l-4 border-l-purple-500 flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-purple-950/50 flex items-center justify-center text-purple-400"><i class="fa-solid fa-percent text-lg"></i></div>
+                    <div><p class="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Margem de Lucro</p><h3 id="dash-margem" class="text-lg font-black text-white mt-1">0.00%</h3></div>
+                </div>
+            </div>
+
+            <!-- GRÁFICOS DE DESEMPENHO -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="card-premium p-5 rounded-xl lg:col-span-2 flex flex-col justify-between min-h-[320px]">
+                    <h3 class="text-xs font-black text-zinc-400 uppercase tracking-wider mb-4"><i class="fa-solid fa-chart-column mr-1 text-emerald-400"></i> Fluxo de Caixa por Setor Produtivo</h3>
+                    <div id="container-chart-setor" class="flex-1 relative w-full h-[240px]">
+                        <canvas id="chartFinancasSetor"></canvas>
+                    </div>
+                </div>
+                <div class="card-premium p-5 rounded-xl flex flex-col justify-between min-h-[320px]">
+                    <h3 class="text-xs font-black text-zinc-400 uppercase tracking-wider mb-4"><i class="fa-solid fa-chart-pie mr-1 text-purple-400"></i> Distribuição dos Lotes</h3>
+                    <div id="container-chart-lotes" class="flex-1 relative w-full h-[240px]">
+                        <canvas id="chartDistribuicaoLotes"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ABA: LOTES DE PRODUÇÃO (QUADRAS) ================= -->
+        <section id="aba-quadras" class="space-y-6 hidden">
+            <div class="flex justify-between items-center bg-zinc-900 p-4 rounded-xl border border-zinc-800">
+                <div>
+                    <h2 class="text-base font-black text-white">Zoneamento de Áreas</h2>
+                    <p class="text-xs text-zinc-400">Gerencie glebas, cultivos e especificidades</p>
+                </div>
+                <button onclick="abrirModalNovaQuadra()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-lg transition shadow flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Novo Lote
+                </button>
+            </div>
+
+            <!-- GRID DOS CARDS DE QUADRAS -->
+            <div id="grid-quadras-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Injetado dinamicamente via JS -->
+            </div>
+        </section>
+
+        <!-- ================= ABA: CALENDÁRIO LUNAR E INFLUÊNCIAS ================= -->
+        <section id="aba-lunar" class="space-y-6 hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-zinc-900 p-4 rounded-xl border border-zinc-800 gap-4">
+                <div>
+                    <h2 class="text-base font-black text-white">Dinâmica Biodinâmica & Lunar</h2>
+                    <p class="text-xs text-zinc-400">Posicionamento da seiva e orientações técnicas</p>
+                </div>
+                <input type="date" id="lunar-data-filtro" onchange="calcularEAtualizarAbaLunar(this.value)" class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500 w-full sm:w-auto">
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- CARD INFORMAÇÃO DA LUA -->
+                <div class="card-premium p-6 rounded-xl flex flex-col items-center justify-center text-center space-y-4">
+                    <div id="lunar-icone-fase" class="p-4 rounded-full bg-zinc-900/50">
+                        <!-- Ícone Dinâmico -->
+                    </div>
+                    <div>
+                        <h3 id="lunar-nome-fase" class="text-xl font-black text-white">Lua -</h3>
+                        <p id="lunar-data-extenso" class="text-[11px] text-zinc-500 font-mono mt-1"></p>
+                    </div>
+                    <div class="w-full bg-zinc-950 p-3 rounded-lg border border-zinc-800/80 text-left">
+                        <span class="text-[9px] uppercase text-zinc-500 font-bold block tracking-wider">Movimentação da Seiva</span>
+                        <p id="lunar-status-seiva" class="text-xs text-emerald-400 font-bold mt-1"></p>
+                    </div>
+                </div>
+
+                <!-- CARD RECOMENDAÇÕES CEPLAC/TÉCNICAS -->
+                <div class="card-premium p-6 rounded-xl md:col-span-2 space-y-4">
+                    <h3 class="text-xs font-black text-zinc-400 uppercase tracking-wider border-b border-zinc-800 pb-2"><i class="fa-solid fa-list-check mr-1 text-amber-500"></i> Manejos Recomendados para o Período</h3>
+                    <div id="lunar-recomendacoes" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ABA: TRATOS TÉCNICOS (MANEJO) ================= -->
+        <section id="aba-manejo" class="space-y-6 hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- FORMULÁRIO DE REGISTRO -->
+                <div class="card-premium p-5 rounded-xl h-fit space-y-4">
+                    <h3 class="text-xs font-black text-zinc-400 uppercase tracking-wider border-b border-zinc-800 pb-2"><i class="fa-solid fa-notes-medical mr-1 text-cyan-400"></i> Registrar Intervenção Técnica</h3>
+                    <form id="form-manejo" onsubmit="salvarRegistroManejo(event)" class="space-y-3">
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-zinc-400">Lote Alvo</label>
+                            <select id="m-quadra" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1"></select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] uppercase font-bold text-zinc-400">Data Operação</label>
+                                <input type="date" id="m-data" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                            </div>
+                            <div>
+                                <label class="text-[10px] uppercase font-bold text-zinc-400">Tipo Ação</label>
+                                <select id="m-tipo" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                                    <option value="ADUBAÇÃO">ADUBAÇÃO</option>
+                                    <option value="PULVERIZAÇÃO">PULVERIZAÇÃO / DEFENSIVO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-zinc-400">Insumo / Produto Comercial</label>
+                            <input type="text" id="m-produto" required placeholder="Ex: NPK 10-10-10 ou Óleo de Neem" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] uppercase font-bold text-zinc-400">Dosagem / Concentração</label>
+                                <input type="text" id="m-dosagem" placeholder="Ex: 150g/pé ou 20ml/L" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                            </div>
+                            <div>
+                                <label class="text-[10px] uppercase font-bold text-zinc-400">Carência (Dias sem Colheita)</label>
+                                <input type="number" id="m-carencia" min="0" value="0" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-zinc-400">Praga-Alvo / Finalidade</label>
+                            <input type="text" id="m-alvo" placeholder="Ex: Combate à Vassoura-de-Bruxa / Nutrição" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                        </div>
+                        <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs py-2.5 rounded-lg transition shadow mt-2">Gravar Registro Técnico</button>
+                    </form>
+                </div>
+
+                <!-- HISTÓRICO DE MANEJOS -->
+                <div class="card-premium p-5 rounded-xl lg:col-span-2 flex flex-col justify-between overflow-hidden">
+                    <div class="w-full">
+                        <h3 class="text-xs font-black text-zinc-400 uppercase tracking-wider border-b border-zinc-800 pb-2 mb-3"><i class="fa-solid fa-clock-rotate-left mr-1 text-zinc-500"></i> Histórico de Manejos Agronômicos</h3>
+                        <div class="overflow-x-auto w-full max-h-[380px] overflow-y-auto">
+                            <table class="w-full text-left border-collapse min-w-[500px]">
+                                <thead>
+                                    <tr class="text-[10px] uppercase text-zinc-500 tracking-wider border-b border-zinc-800 bg-zinc-950/40">
+                                        <th class="p-3">Data</th>
+                                        <th class="p-3">Lote</th>
+                                        <th class="p-3">Tipo</th>
+                                        <th class="p-3">Insumo</th>
+                                        <th class="p-3">Dose</th>
+                                        <th class="p-3">Alvo/Objetivo</th>
+                                        <th class="p-3 text-center">Carência</th>
+                                        <th class="p-3 text-center">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela-manejo-corpo" class="divide-y divide-zinc-900">
+                                    <!-- Dinâmico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ABA: CAIXA & FINANÇAS ================= -->
+        <section id="aba-financeiro" class="space-y-6 hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- FORMULÁRIO DE LANÇAMENTO -->
+                <div class="card-premium p-5 rounded-xl h-fit space-y-4">
+                    <h3 class="text-xs font-black text-zinc-400 uppercase tracking-wider border-b border-zinc-800 pb-2"><i class="fa-solid fa-coins mr-1 text-emerald-400"></i> Novo Lançamento de Caixa</h3>
+                    <form id="form-tratos" onsubmit="salvarLancamentoFinanceiro(event)" class="space-y-3">
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-zinc-400">Lote Vinculado</label>
+                            <select id="t-quadra" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1"></select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] uppercase font-bold text-zinc-400">Data Evento</label>
+                                <input type="date" id="t-data" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                            </div>
+                            <div>
+                                <label class="text-[10px] uppercase font-bold text-zinc-400">Natureza</label>
+                                <select id="t-tipo" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                                    <option value="RECEITA" class="text-emerald-400 font-bold">RECEITA (+)</option>
+                                    <option value="DESPESA" class="text-red-400 font-bold">DESPESA (-)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="bg-zinc-950/60 p-3 rounded-lg border border-zinc-800/80 space-y-2">
+                            <span class="text-[9px] font-bold tracking-wider text-zinc-500 uppercase block">Calculadora de Venda Automática (Opcional)</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" id="t-preco-kg" step="0.01" oninput="calcularValorTotalFinanceiro()" placeholder="Preço p/ Kg (R$)" class="w-full bg-zinc-900 border border-zinc-700 rounded p-1.5 text-xs text-white focus:outline-none">
+                                <input type="number" id="t-kg" step="0.1" oninput="calcularValorTotalFinanceiro()" placeholder="Qtd Total (Kg)" class="w-full bg-zinc-900 border border-zinc-700 rounded p-1.5 text-xs text-white focus:outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-zinc-400">Valor Monetário Total (R$)</label>
+                            <input type="number" id="t-valor" step="0.01" required placeholder="0.00" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs font-black text-white focus:outline-none focus:border-emerald-500 mt-1">
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-zinc-400">Descrição / Histórico</label>
+                            <input type="text" id="t-desc" required placeholder="Ex: Venda Cacau Fino ou Compra Fertilizante" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-lg transition shadow mt-2">Salvar Lançamento</button>
+                    </form>
+                </div>
+
+                <!-- EXTRATO COMPLETO -->
+                <div class="card-premium p-5 rounded-xl lg:col-span-2 flex flex-col justify-between overflow-hidden">
+                    <div class="w-full">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-zinc-800 pb-2 mb-3 gap-2">
+                            <h3 class="text-xs font-black text-zinc-400 uppercase tracking-wider"><i class="fa-solid fa-list-ol mr-1 text-zinc-500"></i> Extrato de Lançamentos Mensal</h3>
+                            <input type="month" id="filtro-mes-ano" onchange="renderizarTabelaFinanceiraCompleta()" class="bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-xs font-bold text-white focus:outline-none">
+                        </div>
+                        <div class="overflow-x-auto w-full max-h-[380px] overflow-y-auto">
+                            <table class="w-full text-left border-collapse min-w-[500px]">
+                                <thead>
+                                    <tr class="text-[10px] uppercase text-zinc-500 tracking-wider border-b border-zinc-800 bg-zinc-950/40">
+                                        <th class="p-3">Data</th>
+                                        <th class="p-3">Lote Origem</th>
+                                        <th class="p-3">Fluxo</th>
+                                        <th class="p-3">Descrição</th>
+                                        <th class="p-3">Valor Líquido</th>
+                                        <th class="p-3 text-center">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela-financeiro-corpo" class="divide-y divide-zinc-900">
+                                    <!-- Dinâmico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= MODAL INTERATIVO: GERENCIADOR DE QUADRAS / LOTES ================= -->
+    <div id="modal-quadra" class="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden transition-all duration-300">
+        <div class="card-premium w-full max-w-lg rounded-2xl p-6 relative shadow-2xl overflow-y-auto max-h-[90vh]">
+            <button onclick="fecharModalQuadra()" class="absolute top-4 right-4 text-zinc-500 hover:text-white transition text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <h2 id="modal-quadra-titulo" class="text-base font-black text-white border-b border-zinc-800 pb-3 mb-4">Novo Lote</h2>
+            
+            <form id="form-quadra" onsubmit="salvarFormularioQuadra(event)" class="space-y-4">
+                <input type="hidden" id="q-modo-edicao" value="false">
+                
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="text-[10px] uppercase font-bold text-zinc-400">Identificador (ID)</label>
+                        <input type="text" id="q-id" required placeholder="Ex: Q1" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs font-black text-white uppercase focus:outline-none focus:border-emerald-500 mt-1">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="text-[10px] uppercase font-bold text-zinc-400">Apelido / Nome do Lote</label>
+                        <input type="text" id="q-nome" required placeholder="Ex: Baixada do Cacau Clonal" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-[10px] uppercase font-bold text-zinc-400">Tamanho da Área (Hectares)</label>
+                        <input type="number" id="q-ha" step="0.01" required placeholder="Ex: 2.5" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                    </div>
+                    <div>
+                        <label class="text-[10px] uppercase font-bold text-zinc-400">Atividade Principal</label>
+                        <select id="q-atividade" onchange="alternarCamposFormulario(this.value)" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-500 mt-1">
+                            <option value="Cacau">Cacau (SAF / Lavoura)</option>
+                            <option value="Açaí">Açaí (Cultura)</option>
+                            <option value="Peixes">Piscicultura / Tanques</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-[10px] uppercase font-bold text-zinc-400">Modelo de Manejo</label>
+                        <select id="q-tipo" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                            <option value="Convencional">Convencional</option>
+                            <option value="Orgânico">Orgânico Certificado</option>
+                            <option value="Transição">Em Transição Agroecológica</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] uppercase font-bold text-zinc-400">Data de Implantação/Plantio</label>
+                        <input type="date" id="q-plantio" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-emerald-500 mt-1">
+                    </div>
+                </div>
+
+                <!-- SEÇÕES CONDICIONAIS DE ACORDO COM A ATIVIDADE -->
+                <!-- CAMPOS CACAU -->
+                <div id="campos-cacau" class="p-4 bg-amber-950/20 border border-amber-900/40 rounded-xl space-y-3">
+                    <h4 class="text-[10px] uppercase font-black text-amber-400 tracking-wider"><i class="fa-solid fa-leaf mr-1"></i> Parâmetros Específicos do Cacaueiro</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label class="text-[9px] uppercase font-bold text-zinc-400">Consórcio Secundário</label>
+                            <input type="text" id="q-consorcio-nome" value="Banana" class="w-full bg-zinc-950 border border-zinc-800 rounded p-1.5 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[9px] uppercase font-bold text-zinc-400">Densidade Cacau (plantas/ha)</label>
+                            <input type="number" id="q-densidade-cacau" value="1100" class="w-full bg-zinc-950 border border-zinc-800 rounded p-1.5 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[9px] uppercase font-bold text-zinc-400">Densidade Consórcio</label>
+                            <input type="number" id="q-densidade-associada" value="400" class="w-full bg-zinc-950 border border-zinc-800 rounded p-1.5 text-xs text-white focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CAMPOS AÇAÍ -->
+                <div id="campos-acai" class="p-4 bg-purple-950/20 border border-purple-900/40 rounded-xl space-y-3 hidden">
+                    <h4 class="text-[10px] uppercase font-black text-purple-400 tracking-wider"><i class="fa-solid fa-tree mr-1"></i> Parâmetros Específicos do Açaí</h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[9px] uppercase font-bold text-zinc-400">Variedade / Espécie</label>
+                            <input type="text" id="q-acai-especie" placeholder="Ex: BRS Pará / Solteiro" class="w-full bg-zinc-950 border border-zinc-800 rounded p-1.5 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[9px] uppercase font-bold text-zinc-400">Quantidade de Pés Total</label>
+                            <input type="number" id="q-acai-pes" placeholder="Ex: 800" class="w-full bg-zinc-950 border border-zinc-800 rounded p-1.5 text-xs text-white focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CAMPOS PEIXES -->
+                <div id="campos-peixes" class="p-4 bg-blue-950/20 border border-blue-900/40 rounded-xl space-y-3 hidden">
+                    <h4 class="text-[10px] uppercase font-black text-blue-400 tracking-wider"><i class="fa-solid fa-fish mr-1"></i> Parâmetros de Piscicultura</h4>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-1">
+                            <label class="text-[9px] uppercase font-bold text-zinc-400">Espécie Criada</label>
+                            <input type="text" id="q-peixe-especie" placeholder="Ex: Tambaqui" class="w-full bg-zinc-950 border border-zinc-800 rounded p-1.5 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[9px] uppercase font-bold text-zinc-400">Qtd de Tanques</label>
+                            <input type="number" id="q-peixe-tanques" value="1" class="w-full bg-zinc-950 border border-zinc-800 rounded p-1.5 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[9px] uppercase font-bold text-zinc-400">Alevinos Estocados</label>
+                            <input type="number" id="q-peixe-qtd" placeholder="Ex: 1500" class="w-full bg-zinc-950 border border-zinc-800 rounded p-1.5 text-xs text-white focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-2 border-t border-zinc-800">
+                    <button type="button" onclick="fecharModalQuadra()" class="w-1/3 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs py-2.5 rounded-lg transition">Cancelar</button>
+                    <button type="submit" class="w-2/3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-lg transition shadow">Salvar Dados do Lote</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= CONTEÚDO SCRIPT CORRIGIDO & OTIMIZADO ================= -->
+    <script>
+        const CHAVE_BD = "GESTAR_AGRO_CACAUEIRO_57";
+        const VERSAO_SISTEMA_ATUAL = 5.7;
+        const ORDEM_ABAS = ['aba-dash', 'aba-quadras', 'aba-lunar', 'aba-manejo', 'aba-financeiro'];
+        let abaAtualId = 'aba-dash';
+
+        let estadoGlobal = {
+            versao: VERSAO_SISTEMA_ATUAL,
+            nomePropriedade: "",
+            nomeProprietario: "",
+            urlBanner: "", 
+            quadras: {
+                "Q1": { 
+                    nome: "Quadra Norte - Clonal", 
+                    ha: 2.5, 
+                    tipo: "Convencional", 
+                    plantio: "2026-01-15", 
+                    atividade: "Cacau", 
+                    culturas: [{ nome: "Cacau Clonal", densidade: 1100 }, { nome: "Banana", densidade: 400 }], 
+                    lancamentos: [{data: "2026-05-10", tipo: "RECEITA", valor: 3500, desc: "Venda Cacau seco"}], 
+                    manejos: [{data:"2026-05-12", tipo:"ADUBAÇÃO", insumo:"NPK 10-10-10", dose:"150g/pé", alvo:"Nutrição de Arranque", carencia:0}] 
+                }
+            }
+        };
+
+        let instanciaChartFinancasSetor = null;
+        let instanciaChartDistribuicaoLotes = null;
+
+        // ENGINE DE MIGRAÇÃO AUTOMÁTICA DE BANCO DE DADOS
+        function executarMigradorEstrutural(dadosArmazenados) {
+            let dadosAtualizados = { ...dadosArmazenados };
+            let alterou = false;
+
+            if (!dadosAtualizados.versao || dadosAtualizados.versao < 5.7) {
+                dadosAtualizados.versao = VERSAO_SISTEMA_ATUAL;
+                alterou = true;
+
+                if (!dadosAtualizados.quadras) dadosAtualizados.quadras = {};
+
+                Object.keys(dadosAtualizados.quadras).forEach(key => {
+                    let lote = dadosAtualizados.quadras[key];
+                    if (!lote.manejos) { lote.manejos = []; alterou = true; }
+                    if (!lote.lancamentos) { lote.lancamentos = []; alterou = true; }
+                    if (!lote.culturas) { lote.culturas = []; alterou = true; }
+                    
+                    if (lote.atividade === "Cacau" && lote.culturas.length === 0) {
+                        lote.culturas.push({ nome: "Cacau Clonal", densidade: 1100 });
+                        lote.culturas.push({ nome: "Banana", densidade: 400 });
+                        alterou = true;
+                    }
+                });
+            }
+
+            if (alterou) {
+                localStorage.setItem(CHAVE_BD, JSON.stringify(dadosAtualizados));
+                console.log(`[Database] Banco migrado com sucesso para a versão ${VERSAO_SISTEMA_ATUAL}`);
+            }
+            return dadosAtualizados;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const hoje = new Date();
+            const mesFormatado = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, '0');
+            const dataHojeTexto = hoje.toISOString().split('T')[0];
+            
+            document.getElementById('dash-filtro-mes').value = mesFormatado;
+            document.getElementById('filtro-mes-ano').value = mesFormatado;
+            document.getElementById('t-data').value = dataHojeTexto;
+            document.getElementById('m-data').value = dataHojeTexto;
+            document.getElementById('lunar-data-filtro').value = dataHojeTexto;
+
+            if (localStorage.getItem(CHAVE_BD)) {
+                try { 
+                    let dadosBrutos = JSON.parse(localStorage.getItem(CHAVE_BD));
+                    estadoGlobal = executarMigradorEstrutural(dadosBrutos);
+                } catch(e) { 
+                    console.error("Erro na leitura/migração do banco de dados:", e); 
+                }
+            } else {
+                salvarDadosNoStorage();
+            }
+
+            if(estadoGlobal.nomePropriedade) document.getElementById('prop-nome-input').value = estadoGlobal.nomePropriedade;
+            if(estadoGlobal.nomeProprietario) document.getElementById('prop-dono-input').value = estadoGlobal.nomeProprietario;
+            if(estadoGlobal.urlBanner) document.getElementById('prop-banner-input').value = estadoGlobal.urlBanner;
+
+            renderudo();
+            configurarGestosDeslizar();
+            calcularEAtualizarAbaLunar(dataHojeTexto);
+        });
+
+        function salvarDadosNoStorage() { 
+            localStorage.setItem(CHAVE_BD, JSON.stringify(estadoGlobal)); 
+        }
+
+        function atualizarIdentificacao() {
+            estadoGlobal.nomePropriedade = document.getElementById('prop-nome-input').value.trim();
+            estadoGlobal.nomeProprietario = document.getElementById('prop-dono-input').value.trim();
+            estadoGlobal.urlBanner = document.getElementById('prop-banner-input').value.trim();
+            salvarDadosNoStorage();
+
+            document.getElementById('topo-propriedade').innerHTML = estadoGlobal.nomePropriedade ? `<i class="fa-solid fa-location-dot text-xs"></i> Propriedade: ${estadoGlobal.nomePropriedade}` : `<i class="fa-solid fa-location-dot text-xs"></i> Propriedade: Não Configurada`;
+            document.getElementById('topo-proprietario').textContent = estadoGlobal.nomeProprietario ? `Produtor: ${estadoGlobal.nomeProprietario}` : "Produtor: -";
+            
+            const bannerElemento = document.getElementById('topo-banner');
+            const imagemFundo = estadoGlobal.urlBanner ? estadoGlobal.urlBanner : 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?q=80&w=1000';
+            bannerElemento.style.backgroundImage = `linear-gradient(to right, rgba(11, 19, 21, 0.95), rgba(17, 28, 30, 0.6)), url('${imagemFundo}')`;
+        }
+
+        function navegarParaAba(idAbaAlvo) {
+            abaAtualId = idAbaAlvo;
+            ORDEM_ABAS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.classList.add('hidden'); el.style.opacity = 0; }
+                document.getElementById('btn-' + id)?.classList.remove('tab-ativa');
+            });
+            
+            const alvo = document.getElementById(idAbaAlvo);
+            if (alvo) {
+                alvo.classList.remove('hidden');
+                setTimeout(() => { alvo.style.opacity = 1; }, 50);
+            }
+            
+            document.getElementById('btn-' + idAbaAlvo)?.classList.add('tab-ativa');
+
+            if(idAbaAlvo === 'aba-dash') {
+                interfaceRebuildDash();
+            } else if (idAbaAlvo === 'aba-lunar') {
+                calcularEAtualizarAbaLunar(document.getElementById('lunar-data-filtro').value);
+            }
+        }
+
+        function interfaceRebuildDash() {
+            atualizarCardsEstatísticos();
+            
+            // CORREÇÃO: Destruição segura das instâncias antigas para evitar bugs visuais de mouse hover e memory leak
+            if (instanciaChartFinancasSetor) { instanciaChartFinancasSetor.destroy(); }
+            if (instanciaChartDistribuicaoLotes) { instanciaChartDistribuicaoLotes.destroy(); }
+            
+            document.getElementById('container-chart-setor').innerHTML = '<canvas id="chartFinancasSetor"></canvas>';
+            document.getElementById('container-chart-lotes').innerHTML = '<canvas id="chartDistribuicaoLotes"></canvas>';
+            construirGraficosAnálise();
+        }
+
+        function configurarGestosDeslizar() {
+            const areaPrincipal = document.getElementById('conteudo-principal');
+            let toqueInicioX = 0, toqueInicioY = 0;
+
+            areaPrincipal.addEventListener('touchstart', (e) => {
+                toqueInicioX = e.changedTouches[0].screenX;
+                toqueInicioY = e.changedTouches[0].screenY;
+            }, { passive: true });
+
+            areaPrincipal.addEventListener('touchend', (e) => {
+                const diferencaX = e.changedTouches[0].screenX - toqueInicioX;
+                const diferencaY = e.changedTouches[0].screenY - toqueInicioY;
+
+                if (Math.abs(diferencaX) > Math.abs(diferencaY) && Math.abs(diferencaX) > 90) {
+                    const indiceAtual = ORDEM_ABAS.indexOf(abaAtualId);
+                    if (diferencaX < 0 && indiceAtual < ORDEM_ABAS.length - 1) {
+                        navegarParaAba(ORDEM_ABAS[indiceAtual + 1]);
+                    } else if (diferencaX > 0 && indiceAtual > 0) {
+                        navegarParaAba(ORDEM_ABAS[indiceAtual - 1]);
+                    }
+                }
+            }, { passive: true });
+        }
+
+        function calcularEAtualizarAbaLunar(dataString) {
+            if(!dataString) dataString = new Date().toISOString().split('T')[0];
+            const dataPura = new Date(dataString + "T12:00:00");
+            const baseConhecida = new Date("2026-01-18T12:00:00"); 
+            const diferencaDias = Math.floor((dataPura - baseConhecida) / (1000 * 60 * 60 * 24));
+            
+            const cicloLunarCompleto = 29.53059;
+            let diasDecorridosNoCiclo = (diferencaDias % cicloLunarCompleto);
+            if (diasDecorridosNoCiclo < 0) diasDecorridosNoCiclo += cicloLunarCompleto;
+
+            let faseDetectada = "", icone = "", seiva = "", recomendacoesHtml = "";
+
+            if (diasDecorridosNoCiclo < 3.7) {
+                faseDetectada = "Lua Nova";
+                icone = '<i class="fa-solid fa-circle text-zinc-600 text-6xl"></i>';
+                seiva = "Baixa circulação (Concentrada na raiz profunda)";
+                recomendacoesHtml = `
+                    <div class="p-3 bg-zinc-950/40 border border-zinc-800 rounded-lg">
+                        <span class="text-amber-500 font-bold uppercase text-[10px]"><i class="fa-solid fa-trowel mr-1"></i> Solo & Roça</span>
+                        <p class="text-zinc-300 text-xs mt-1">Período perfeito para abertura de covas, limpeza de mato e destocamento de áreas.</p>
+                    </div>
+                    <div class="p-3 bg-zinc-950/40 border border-zinc-800 rounded-lg">
+                        <span class="text-emerald-400 font-bold uppercase text-[10px]"><i class="fa-solid fa-fill-drip mr-1"></i> Nutrição</span>
+                        <p class="text-zinc-300 text-xs mt-1">Ótimo para aplicação de calcário e adubação de fundação de covas profundas.</p>
+                    </div>`;
+            } else if (diasDecorridosNoCiclo < 11.1) {
+                faseDetectada = "Lua Crescente";
+                icone = '<i class="fa-solid fa-moon text-amber-300 text-6xl transform rotate-45"></i>';
+                seiva = "Ascendente (Subindo em direção aos galhos e folhas)";
+                recomendacoesHtml = `
+                    <div class="p-3 bg-amber-950/40 border border-amber-900 rounded-lg sm:col-span-2">
+                        <span class="text-amber-400 font-bold uppercase text-[10px]"><i class="fa-solid fa-scissors mr-1"></i> ALERTA CEPLAC: ENXERTIA CLONAL</span>
+                        <p class="text-zinc-200 text-xs mt-1 font-semibold">Momento perfeito para a enxertia (garfagem) de Cacau Clonal. A subida da seiva garante o maior índice de pegamento do enxerto no cavalo!</p>
+                    </div>
+                    <div class="p-3 bg-zinc-950/40 border border-zinc-800 rounded-lg">
+                        <span class="text-purple-400 font-bold uppercase text-[10px]"><i class="fa-solid fa-seedling mr-1"></i> Plantio Geral</span>
+                        <p class="text-zinc-300 text-xs mt-1">Transplante definitivo de mudas de Açaí do viveiro para o campo definitivo.</p>
+                    </div>`;
+            } else if (diasDecorridosNoCiclo < 18.5) {
+                faseDetectada = "Lua Cheia";
+                icone = '<i class="fa-solid fa-circle text-amber-200 text-6xl"></i>';
+                seiva = "Força Total na Copa (Frutos pesados e umidade alta)";
+                recomendacoesHtml = `
+                    <div class="p-3 bg-zinc-950/40 border border-zinc-800 rounded-lg">
+                        <span class="text-yellow-500 font-bold uppercase text-[10px]"><i class="fa-solid fa-basket-shopping mr-1"></i> Colheita Comercial</span>
+                        <p class="text-zinc-300 text-xs mt-1">Colheita ideal de amêndoas de cacau e cachos de açaí. Rendimento de polpa e peso em quilos maximizados.</p>
+                    </div>`;
+            } else {
+                faseDetectada = "Lua Minguante";
+                icone = '<i class="fa-solid fa-moon text-zinc-400 text-6xl"></i>';
+                seiva = "Descendente (Retornando e concentrando na base)";
+                recomendacoesHtml = `
+                    <div class="p-3 bg-teal-950/40 border border-teal-900 rounded-lg sm:col-span-2">
+                        <span class="text-teal-400 font-bold uppercase text-[10px]"><i class="fa-solid fa-shield-halved mr-1"></i> PODAS TÉCNICAS (CEPLAC)</span>
+                        <p class="text-zinc-200 text-xs mt-1">Realize a poda de ramos e manejo fitossanitário do cacau. Plantas sangram menos e cicatrizam muito mais rápido.</p>
+                    </div>`;
+            }
+
+            document.getElementById('lunar-nome-fase').textContent = faseDetectada;
+            document.getElementById('lunar-icone-fase').innerHTML = icone;
+            document.getElementById('lunar-status-seiva').textContent = seiva;
+            document.getElementById('lunar-data-extenso').textContent = dataPura.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('lunar-recomendacoes').innerHTML = recomendacoesHtml;
+        }
+
+        function calcularValorTotalFinanceiro() {
+            const preco = parseFloat(document.getElementById('t-preco-kg').value) || 0;
+            const kg = parseFloat(document.getElementById('t-kg').value) || 0;
+            const total = preco * kg;
+            if(isFinite(total) && total > 0) {
+                document.getElementById('t-valor').value = total.toFixed(2);
+            }
+        }
+
+        function abrirModalNovaQuadra() {
+            document.getElementById('modal-quadra-titulo').textContent = "Novo Lote de Produção";
+            document.getElementById('q-modo-edicao').value = "false";
+            document.getElementById('q-id').disabled = false;
+            
+            // CORREÇÃO: Reseta todos os campos para prevenir lixo de dados em novos registros
+            document.getElementById('q-id').value = "";
+            document.getElementById('q-nome').value = "";
+            document.getElementById('q-ha').value = "";
+            document.getElementById('q-atividade').value = "Cacau";
+            document.getElementById('q-tipo').value = "Convencional";
+            document.getElementById('q-plantio').value = new Date().toISOString().split('T')[0];
+            
+            document.getElementById('q-consorcio-nome').value = "Banana";
+            document.getElementById('q-densidade-cacau').value = "1100";
+            document.getElementById('q-densidade-associada').value = "400";
+            document.getElementById('q-acai-especie').value = "";
+            document.getElementById('q-acai-pes').value = "";
+            document.getElementById('q-peixe-especie').value = "";
+            document.getElementById('q-peixe-tanques').value = "1";
+            document.getElementById('q-peixe-qtd').value = "";
+
+            alternarCamposFormulario("Cacau");
+            document.getElementById('modal-quadra').classList.remove('hidden');
+        }
+
+        function abrirModalEditarQuadra(chave) {
+            const q = estadoGlobal.quadras[chave]; 
+            if(!q) return;
+
+            document.getElementById('modal-quadra-titulo').textContent = `Editar Lote [ ${chave} ]`;
+            document.getElementById('q-modo-edicao').value = "true";
+            document.getElementById('q-id').value = chave;
+            document.getElementById('q-id').disabled = true;
+            document.getElementById('q-nome').value = q.nome || "";
+            document.getElementById('q-ha').value = q.ha || "";
+            document.getElementById('q-atividade').value = q.atividade || "Cacau";
+            document.getElementById('q-tipo').value = q.tipo || "Convencional";
+            document.getElementById('q-plantio').value = q.plantio || "";
+
+            alternarCamposFormulario(q.atividade);
+
+            if (q.atividade === "Cacau") {
+                const cacauCultura = q.culturas?.find(c => c.nome.includes("Cacau")) || {densidade: 1100};
+                const parcCultura = q.culturas?.find(c => !c.nome.includes("Cacau")) || {nome: "Banana", densidade: 400};
+                document.getElementById('q-consorcio-nome').value = parcCultura.nome || "";
+                document.getElementById('q-densidade-cacau').value = cacauCultura.densidade || 1100;
+                document.getElementById('q-densidade-associada').value = parcCultura.densidade || 400;
+            } else if (q.atividade === "Açaí") {
+                document.getElementById('q-acai-especie').value = q.especie || "";
+                document.getElementById('q-acai-pes').value = q.quantidadePes || "";
+            } else if (q.atividade === "Peixes") {
+                document.getElementById('q-peixe-especie').value = q.especie || "";
+                document.getElementById('q-peixe-tanques').value = q.quantidadeTanques || 1;
+                document.getElementById('q-peixe-qtd').value = q.quantidadePeixes || "";
+            }
+            document.getElementById('modal-quadra').classList.remove('hidden');
+        }
+
+        function fecharModalQuadra() { document.getElementById('modal-quadra').classList.add('hidden'); }
+
+        function alternarCamposFormulario(atividade) {
+            document.getElementById('campos-cacau').classList.add('hidden');
+            document.getElementById('campos-acai').classList.add('hidden');
+            document.getElementById('campos-peixes').classList.add('hidden');
+            if (atividade === 'Cacau') document.getElementById('campos-cacau').classList.remove('hidden');
+            else if (atividade === 'Açaí') document.getElementById('campos-acai').classList.remove('hidden');
+            else if (atividade === 'Peixes') document.getElementById('campos-peixes').classList.remove('hidden');
+        }
+
+        function salvarFormularioQuadra(e) {
+            e.preventDefault();
+            let id = document.getElementById('q-id').value.trim().toUpperCase();
+            const ehEdicao = document.getElementById('q-modo-edicao').value === "true";
+            
+            if (!ehEdicao && estadoGlobal.quadras[id]) {
+                alert("Este ID de lote já existe!");
+                return;
+            }
+
+            const atividade = document.getElementById('q-atividade').value;
+            let lancamentosExistentes = ehEdicao ? (estadoGlobal.quadras[id]?.lancamentos || []) : [];
+            let manejosExistentes = ehEdicao ? (estadoGlobal.quadras[id]?.manejos || []) : [];
+
+            let dadosArea = {
+                nome: document.getElementById('q-nome').value.trim(),
+                ha: parseFloat(document.getElementById('q-ha').value) || 0,
+                tipo: document.getElementById('q-tipo').value,
+                plantio: document.getElementById('q-plantio').value || new Date().toISOString().split('T')[0],
+                atividade: atividade,
+                lancamentos: lancamentosExistentes,
+                manejos: manejosExistentes,
+                culturas: []
+            };
+
+            if (atividade === 'Cacau') {
+                dadosArea.culturas.push({ nome: "Cacau Clonal", densidade: parseInt(document.getElementById('q-densidade-cacau').value) || 1100 });
+                dadosArea.culturas.push({ nome: document.getElementById('q-consorcio-nome').value.trim() || "Consórcio", densidade: parseInt(document.getElementById('q-densidade-associada').value) || 0 });
+            } else if (atividade === 'Açaí') {
+                dadosArea.especie = document.getElementById('q-acai-especie').value.trim() || "Não Especificado";
+                dadosArea.quantidadePes = parseInt(document.getElementById('q-acai-pes').value) || 0;
+            } else if (atividade === 'Peixes') {
+                dadosArea.especie = document.getElementById('q-peixe-especie').value.trim() || "Não Especificado";
+                dadosArea.quantidadeTanques = parseInt(document.getElementById('q-peixe-tanques').value) || 1;
+                dadosArea.quantidadePeixes = parseInt(document.getElementById('q-peixe-qtd').value) || 0;
+            }
+
+            estadoGlobal.quadras[id] = dadosArea;
+            salvarDadosNoStorage(); 
+            fecharModalQuadra(); 
+            renderudo();
+        }
+
+        function salvarRegistroManejo(e) {
+            e.preventDefault();
+            const chave = document.getElementById('m-quadra').value;
+            if(!chave) return alert("Cadastre um Lote primeiro!");
+
+            if (!estadoGlobal.quadras[chave].manejos) estadoGlobal.quadras[chave].manejos = [];
+
+            estadoGlobal.quadras[chave].manejos.push({
+                data: document.getElementById('m-data').value || new Date().toISOString().split('T')[0],
+                tipo: document.getElementById('m-tipo').value,
+                insumo: document.getElementById('m-produto').value.trim(),
+                dose: document.getElementById('m-dosagem').value.trim() || "Conforme recomendação",
+                alvo: document.getElementById('m-alvo').value.trim() || "Preventivo",
+                carencia: parseInt(document.getElementById('m-carencia').value) || 0
+            });
+
+            salvarDadosNoStorage();
+            renderizarHistoricoManejos();
+            document.getElementById('form-manejo').reset();
+            document.getElementById('m-data').value = new Date().toISOString().split('T')[0];
+            atualizarSeletoresOpcoes();
+        }
+
+        function salvarLancamentoFinanceiro(e) {
+            e.preventDefault(); 
+            const chave = document.getElementById('t-quadra').value;
+            if(!chave) return alert("Cadastre um Lote primeiro!");
+            
+            let valTotal = parseFloat(document.getElementById('t-valor').value) || 0;
+            if(valTotal <= 0) return alert("Insira um valor válido.");
+
+            if(!estadoGlobal.quadras[chave].lancamentos) estadoGlobal.quadras[chave].lancamentos = [];
+
+            estadoGlobal.quadras[chave].lancamentos.push({
+                data: document.getElementById('t-data').value || new Date().toISOString().split('T')[0],
+                tipo: document.getElementById('t-tipo').value,
+                valor: valTotal,
+                desc: document.getElementById('t-desc').value.trim()
+            });
+
+            salvarDadosNoStorage(); 
+            
+            // CORREÇÃO: Sincroniza os filtros de meses para a data do último lançamento efetuado
+            const mesLancamento = (document.getElementById('t-data').value || '').substring(0, 7);
+            if(mesLancamento) {
+                document.getElementById('filtro-mes-ano').value = mesLancamento;
+                document.getElementById('dash-filtro-mes').value = mesLancamento;
+            }
+
+            renderudo();
+            document.getElementById('form-tratos').reset();
+            document.getElementById('t-data').value = new Date().toISOString().split('T')[0];
+            atualizarSeletoresOpcoes();
+        }
+
+        function atualizarCardsEstatísticos() {
+            const filtroMes = document.getElementById('dash-filtro-mes').value;
+            let totalEntradas = 0, totalSaidas = 0;
+
+            Object.keys(estadoGlobal.quadras).forEach(chave => {
+                const q = estadoGlobal.quadras[chave];
+                if(q.lancamentos) {
+                    q.lancamentos.forEach(l => {
+                        if (l.data && l.data.startsWith(filtroMes)) {
+                            if (l.tipo === "RECEITA") totalEntradas += l.valor;
+                            else totalSaidas += l.valor;
+                        }
+                    });
+                }
+            });
+
+            let saldo = totalEntradas - totalSaidas;
+            let margem = totalEntradas > 0 ? ((saldo / totalEntradas) * 100) : 0;
+
+            document.getElementById('dash-entradas').textContent = "R$ " + totalEntradas.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+            document.getElementById('dash-saidas').textContent = "R$ " + totalSaidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+            
+            const txtSaldo = document.getElementById('dash-saldo');
+            const cardSaldo = document.getElementById('dash-card-saldo');
+            txtSaldo.textContent = "R$ " + saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+            
+            if(saldo >= 0) { 
+                txtSaldo.className = "text-lg font-black text-emerald-400 mt-1"; 
+                cardSaldo.style.borderLeftColor = "#10b981"; 
+            } else { 
+                txtSaldo.className = "text-lg font-black text-red-500 mt-1"; 
+                cardSaldo.style.borderLeftColor = "#ef4444"; 
+            }
+            document.getElementById('dash-margem').textContent = margem.toFixed(2) + "%";
+        }
+
+        function renderizarTabelaFinanceiraCompleta() {
+            const corpo = document.getElementById('tabela-financeiro-corpo'); 
+            if(!corpo) return; 
+            corpo.innerHTML = '';
+            const filtroMesAno = document.getElementById('filtro-mes-ano').value;
+
+            Object.keys(estadoGlobal.quadras).forEach(qKey => {
+                const q = estadoGlobal.quadras[qKey];
+                if(q.lancamentos) {
+                    q.lancamentos.forEach((l, idx) => {
+                        if (l.data && l.data.startsWith(filtroMesAno)) {
+                            let tr = document.createElement('tr'); 
+                            tr.className = "hover:bg-zinc-900/40 border-b border-zinc-800/30 text-xs";
+                            tr.innerHTML = `
+                                <td class="p-3 text-zinc-400 font-mono">${l.data.split('-').reverse().join('/')}</td>
+                                <td class="p-3 text-zinc-300 font-semibold">${q.nome}</td>
+                                <td class="p-3 ${l.tipo==='RECEITA'?'text-emerald-400':'text-red-400'} font-bold">${l.tipo}</td>
+                                <td class="p-3 text-zinc-400">${l.desc}</td>
+                                <td class="p-3 font-bold text-white">R$ ${l.valor.toLocaleString('pt-BR',{minimumFractionDigits:2})}</td>
+                                <td class="p-3 text-center">
+                                    <button onclick="removerLancamento('${qKey}', ${idx})" class="text-red-400 bg-red-950/40 px-2 py-0.5 rounded text-[10px] hover:bg-red-950"><i class="fa-solid fa-trash"></i></button>
+                                </td>`;
+                            corpo.appendChild(tr);
+                        }
+                    });
+                }
+            });
+        }
+
+        function renderizarHistoricoManejos() {
+            const corpo = document.getElementById('tabela-manejo-corpo'); 
+            if(!corpo) return; 
+            corpo.innerHTML = '';
+            
+            Object.keys(estadoGlobal.quadras).forEach(qKey => {
+                const q = estadoGlobal.quadras[qKey];
+                if (q.manejos) {
+                    q.manejos.forEach((m, idx) => {
+                        let badgeManejo = m.tipo === "ADUBAÇÃO" ? 
+                            `<span class="bg-emerald-950 text-emerald-400 border border-emerald-800 font-bold px-2 py-0.5 rounded text-[10px]"><i class="fa-solid fa-seedling mr-1"></i>ADUB</span>` : 
+                            `<span class="bg-cyan-950 text-cyan-400 border border-cyan-800 font-bold px-2 py-0.5 rounded text-[10px]"><i class="fa-solid fa-faucet-drip mr-1"></i>PULV</span>`;
+                        
+                        let tr = document.createElement('tr');
+                        tr.className = "hover:bg-zinc-900/40 border-b border-zinc-800/30 text-xs";
+                        tr.innerHTML = `
+                            <td class="p-3 text-zinc-400 font-mono">${m.data ? m.data.split('-').reverse().join('/') : '--/--/----'}</td>
+                            <td class="p-3 font-bold text-white">${q.nome}</td>
+                            <td class="p-3">${badgeManejo}</td>
+                            <td class="p-3 text-zinc-300 font-semibold">${m.insumo}</td>
+                            <td class="p-3 text-zinc-400">${m.dose}</td>
+                            <td class="p-3 text-zinc-400 italic">${m.alvo}</td>
+                            <td class="p-3 text-center text-zinc-300">${m.carencia > 0 ? m.carencia + ' d' : 'Isento'}</td>
+                            <td class="p-3 text-center">
+                                <button onclick="removerManejoRecord('${qKey}', ${idx})" class="text-red-400 bg-red-950/40 px-2 py-0.5 rounded text-[10px] hover:bg-red-950"><i class="fa-solid fa-trash"></i></button>
+                            </td>`;
+                        corpo.appendChild(tr);
+                    });
+                }
+            });
+        }
+
+        function removerManejoRecord(qKey, idx) {
+            if(confirm("Deseja deletar este histórico técnico?")) {
+                estadoGlobal.quadras[qKey].manejos.splice(idx, 1);
+                salvarDadosNoStorage();
+                renderizarHistoricoManejos();
+            }
+        }
+
+        function removerLancamento(q, i) { 
+            if(confirm("Apagar registro de caixa?")) { 
+                estadoGlobal.quadras[q].lancamentos.splice(i,1); 
+                salvarDadosNoStorage(); 
+                renderudo(); 
+            } 
+        }
+
+        function deletarLoteCompleto(c) { 
+            if(confirm("Apagar lote permanentemente? Filtros financeiros associados sumirão.")) { 
+                delete estadoGlobal.quadras[c]; 
+                salvarDadosNoStorage(); 
+                renderudo(); 
+            } 
+        }
+
+        function construirGraficosAnálise() {
+            const filtroMes = document.getElementById('dash-filtro-mes').value;
+            let resumoSetores = { Cacau: { e: 0, s: 0 }, Açaí: { e: 0, s: 0 }, Peixes: { e: 0, s: 0 } };
+            let contagemLotes = { Cacau: 0, Açaí: 0, Peixes: 0 };
+
+            Object.keys(estadoGlobal.quadras).forEach(chave => {
+                const q = estadoGlobal.quadras[chave];
+                contagemLotes[q.atividade] = (contagemLotes[q.atividade] || 0) + 1;
+                if(q.lancamentos) {
+                    q.lancamentos.forEach(l => {
+                        if (l.data && l.data.startsWith(filtroMes)) {
+                            if(l.tipo === "RECEITA") resumoSetores[q.atividade].e += l.valor;
+                            else resumoSetores[q.atividade].s += l.valor;
+                        }
+                    });
+                }
+            });
+
+            const ctxFinancas = document.getElementById('chartFinancasSetor');
+            if(ctxFinancas) {
+                instanciaChartFinancasSetor = new Chart(ctxFinancas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Cacau', 'Açaí', 'Peixes'],
+                        datasets: [
+                            { label: 'Entradas', data: [resumoSetores.Cacau.e, resumoSetores.Açaí.e, resumoSetores.Peixes.e], backgroundColor: '#10b981' },
+                            { label: 'Saídas', data: [resumoSetores.Cacau.s, resumoSetores.Açaí.s, resumoSetores.Peixes.s], backgroundColor: '#ef4444' }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#fff' } } } }
+                });
+            }
+
+            const ctxLotes = document.getElementById('chartDistribuicaoLotes');
+            if(ctxLotes) {
+                instanciaChartDistribuicaoLotes = new Chart(ctxLotes.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Cacau', 'Açaí', 'Peixes'],
+                        datasets: [{ data: [contagemLotes.Cacau, contagemLotes.Açaí, contagemLotes.Peixes], backgroundColor: ['#b45309', '#7e22ce', '#1d4ed8'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#9ca3af' } } } }
+                });
+            }
+        }
+
+        function renderudo() {
+            const nomeProp = estadoGlobal.nomePropriedade;
+            const nomeDono = estadoGlobal.nomeProprietario;
+            const urlBanner = estadoGlobal.urlBanner;
+
+            document.getElementById('topo-propriedade').innerHTML = nomeProp ? `<i class="fa-solid fa-location-dot text-xs"></i> Propriedade: ${nomeProp}` : `<i class="fa-solid fa-location-dot text-xs"></i> Propriedade: Não Configurada`;
+            document.getElementById('topo-proprietario').textContent = nomeDono ? `Produtor: ${nomeDono}` : "Produtor: -";
+            
+            const bannerElemento = document.getElementById('topo-banner');
+            const imagemFundo = urlBanner ? urlBanner : 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?q=80&w=1000';
+            bannerElemento.style.backgroundImage = `linear-gradient(to right, rgba(11, 19, 21, 0.95), rgba(17, 28, 30, 0.6)), url('${imagemFundo}')`;
+
+            atualizarSeletoresOpcoes();
+            atualizarCardsEstatísticos();
+            renderizarPainelQuadrasCards();
+            renderizarTabelaFinanceiraCompleta();
+            renderizarHistoricoManejos();
+            
+            if(abaAtualId === 'aba-dash') {
+                interfaceRebuildDash();
+            }
+        }
+
+        function atualizarSeletoresOpcoes() {
+            const sFin = document.getElementById('t-quadra');
+            const sMan = document.getElementById('m-quadra');
+            if(sFin) sFin.innerHTML = '';
+            if(sMan) sMan.innerHTML = '';
+
+            Object.keys(estadoGlobal.quadras).forEach(chave => {
+                const q = estadoGlobal.quadras[chave];
+                let opt1 = document.createElement('option'); opt1.value = chave; opt1.textContent = `[${chave}] ${q.nome}`;
+                let opt2 = document.createElement('option'); opt2.value = chave; opt2.textContent = `[${chave}] ${q.nome} (${q.atividade})`;
+                if(sFin) sFin.appendChild(opt1);
+                if(sMan) sMan.appendChild(opt2);
+            });
+        }
+
+        function renderizarPainelQuadrasCards() {
+            const grid = document.getElementById('grid-quadras-cards'); 
+            if(!grid) return; 
+            grid.innerHTML = '';
+            
+            Object.keys(estadoGlobal.quadras).forEach(chave => {
+                const q = estadoGlobal.quadras[chave];
+                let htmlEspecificoConteudo = ""; let badgeCor = "bg-zinc-800 text-gray-400"; let iconeCabecalho = '';
+
+                if (q.atividade === "Cacau") {
+                    badgeCor = "bg-amber-950/80 text-amber-400 border border-amber-900";
+                    iconeCabecalho = '<i class="fa-solid fa-leaf text-amber-500 mr-1"></i>';
+                    htmlEspecificoConteudo = `<div class="text-xs text-zinc-400">Consórcio: <span class="text-white font-bold">${q.culturas?.[1]?.nome || 'Nenhum'}</span></div>`;
+                } else if (q.atividade === "Açaí") {
+                    badgeCor = "bg-purple-950/80 text-purple-400 border border-purple-900";
+                    iconeCabecalho = '<i class="fa-solid fa-tree text-purple-400 mr-1"></i>';
+                    htmlEspecificoConteudo = `<div class="text-xs text-zinc-400">Qtd Pés: <span class="text-white font-bold">${q.quantidadePes || 0}</span></div>`;
+                } else if (q.atividade === "Peixes") {
+                    badgeCor = "bg-blue-950/80 text-blue-400 border border-blue-900";
+                    iconeCabecalho = '<i class="fa-solid fa-fish text-blue-400 mr-1"></i>';
+                    htmlEspecificoConteudo = `<div class="text-xs text-zinc-400">Tanques: <span class="text-white font-bold">${q.quantidadeTanques || 1}</span></div>`;
+                }
+
+                let card = document.createElement('div');
+                card.className = "card-premium p-5 rounded-xl flex flex-col justify-between space-y-3 hover:border-emerald-500 transition shadow-md cursor-pointer group";
+                card.setAttribute("onclick", `abrirModalEditarQuadra('${chave}')`);
+                
+                // CORREÇÃO: Aplicação do event.stopPropagation() nas tags HTML nativas internas para não abrir o formulário por engano ao clicar em apagar
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div><span class="text-[9px] font-mono bg-zinc-800 px-1.5 py-0.5 rounded text-gray-400">${chave}</span>
+                        <h3 class="text-sm font-black text-white mt-1">${iconeCabecalho}${q.nome}</h3></div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeCor}">${q.atividade}</span>
+                    </div>
+                    ${htmlEspecificoConteudo}
+                    <div class="text-[11px] text-zinc-500 flex justify-between border-t border-zinc-800/60 pt-2" onclick="event.stopPropagation();">
+                        <button onclick="event.stopPropagation(); deletarLoteCompleto('${chave}')" class="text-red-400/60 hover:text-red-400"><i class="fa-solid fa-trash-can"></i></button>
+                        <span class="group-hover:text-emerald-400 text-[10px] uppercase font-bold">Alterar Ficha</span>
+                    </div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function exportarBackup() { 
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(estadoGlobal));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `backup_gestor_cacau_v${estadoGlobal.versao}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importarBackup(e) { 
+            const f = e.target.files[0]; 
+            if(!f) return; 
+            const r = new FileReader();
+            r.onload = function(evt) { 
+                try {
+                    let d = JSON.parse(evt.target.result); 
+                    d = executarMigradorEstrutural(d);
+                    
+                    if(d.quadras) { 
+                        estadoGlobal = d;
+                        salvarDadosNoStorage(); 
+                        renderudo(); 
+                        alert("Dados sincronizados e atualizados com sucesso!");
+                    } 
+                } catch(err) { alert("Backup inválido."); }
+            }; 
+            r.readAsText(f); 
+        }
+    </script>
+</body>
+</html>
